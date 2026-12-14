@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="purple" data-bg-style="aurora">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revs Hub v1.0</title>
+  <link rel="icon" type="image/png" href="app_icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Frameless Pencere Kenar Boyutlandırma Tutamaçları -->
+  <div class="win-resize-handle win-resize-r" data-resize="r"></div>
+  <div class="win-resize-handle win-resize-b" data-resize="b"></div>
+  <div class="win-resize-handle win-resize-l" data-resize="l"></div>
+  <div class="win-resize-handle win-resize-t" data-resize="t"></div>
+  <div class="win-resize-handle win-resize-br" data-resize="br"></div>
+  <div class="win-resize-handle win-resize-bl" data-resize="bl"></div>
+  <div class="win-resize-handle win-resize-tr" data-resize="tr"></div>
+  <div class="win-resize-handle win-resize-tl" data-resize="tl"></div>
+
+  <!-- Özel Çerçevesiz Başlık Çubuğu -->
+  <header class="custom-titlebar pywebview-drag-region">
+    <div class="titlebar-left pywebview-drag-region">
+      <img src="app_icon.png" alt="Revs Hub" class="titlebar-icon">
+      <span class="titlebar-title">REVS HUB <small>v1.0</small></span>
+      <span class="titlebar-mode-pill" id="titlebar-ecosystem-pill">R · E · V</span>
+    </div>
+    <div class="titlebar-center pywebview-drag-region"></div>
+    <div class="window-controls">
+      <button class="win-btn" id="win-btn-min" type="button" title="Küçült" aria-label="Küçült">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect y="5" width="12" height="1.8" fill="currentColor"/></svg>
+      </button>
+      <button class="win-btn" id="win-btn-max" type="button" title="Ekranı Kapla / Geri Yükle" aria-label="Ekranı Kapla">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect x="1.2" y="1.2" width="9.6" height="9.6" fill="none" stroke="currentColor" stroke-width="1.6" rx="1"/></svg>
+      </button>
+      <button class="win-btn win-btn-close" id="win-btn-close" type="button" title="Kapat" aria-label="Kapat">
+        <svg width="11" height="11" viewBox="0 0 12 12"><path d="M1.6 1.6L10.4 10.4M10.4 1.6L1.6 10.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Dinamik Arka Plan Katmanı -->
+  <div class="ambient-bg-layer" aria-hidden="true">
+    <div class="ambient-aurora-layer"></div>
+    <div class="ambient-grid-layer"></div>
+  </div>
+
+  <!-- Ana Uygulama Düzeni -->
+  <div class="app-layout">
+
+    <!-- Sol Kenar Çubuğu (3 Temiz Sekme) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="app_icon.png" alt="Revs Hub Logo" class="brand-logo">
+        <div class="brand-text">
+          <h1>REVS HUB</h1>
+          <span>EKOSİSTEM YÖNETİCİSİ</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Ana Menü">
+        <button class="nav-item active" id="nav-apps" type="button" data-tab="tab-apps">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </span>
+          <span class="nav-label">Uygulamalar</span>
+          <span class="nav-badge" id="badge-updates" style="display:none;">0</span>
+        </button>
+
+        <button class="nav-item" id="nav-health" type="button" data-tab="tab-health">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </span>
+          <span class="nav-label">Sağlık &amp; Motorlar</span>
+          <span class="nav-dot" id="dot-health-state"></span>
+        </button>
+
+        <button class="nav-item" id="nav-settings" type="button" data-tab="tab-settings">
+          <span class="nav-icon nav-gear-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="nav-label">Ayarlar</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-status-box" id="sidebar-status-box">
+          <span class="status-pulse" id="sidebar-status-dot"></span>
+          <div class="sidebar-status-text">
+            <strong id="sidebar-status-title">Ekosistem Hazır</strong>
+            <small id="sidebar-status-sub">Son tarama bekleniyor</small>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm btn-full" id="btn-sidebar-refresh" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Durumu Yenile</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- İçerik Alanı -->
+    <main class="main-content">
+      <div class="content-container">
+
+        <!-- Revs Hub Öz-Güncelleme Şeridi (Yalnızca yeni Hub sürümü varsa görünür) -->
+        <div class="hub-update-banner" id="hub-update-banner" hidden>
+          <div class="hub-update-left">
+            <span class="pill pill-accent">Yeni Sürüm</span>
+            <strong id="hub-update-title">Revs Hub Hazır — Güncelle</strong>
+            <span class="hub-update-notes" id="hub-update-notes"></span>
+          </div>
+          <div class="hub-update-actions">
+            <span class="hub-update-progress" id="hub-update-progress" hidden></span>
+            <button class="btn btn-primary btn-sm" id="btn-update-self" type="button">Güncelle</button>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             SEKME 1: UYGULAMALAR (#tab-apps)
+             ================================================================ -->
+        <section class="tab-panel active" id="tab-apps">
+          <div class="section-header">
+            <div>
+              <h2>Uygulamalar <span class="heading-eco-tag">R · E · V</span></h2>
+              <p class="section-subtitle">Revs Media Studio, Revs Novel Studio ve Revs Clipper Studio uygulamalarını tek yerden kurun, güncelleyin ve yönetin.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="btn-apps-refresh" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Güncelleme Kontrol Et</span>
+              </button>
+              <button class="btn btn-primary" id="btn-scan-all" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                <span>Tümünü Tara</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Özet Metrik Kartı -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon metric-icon-purple">📦</div>
+              <div class="metric-body">
+                <span class="metric-label">Kurulu</span>
+                <strong class="metric-value" id="metric-installed">0 / 3</strong>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon metric-icon-green">✅</div>
+              <div class="metric-body">
+                <span class="metric-label">Sağlıklı</span>
+                <strong class="metric-value" id="metric-healthy">0 / 3</strong>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon metric-icon-amber">⬆️</div>
+              <div class="metric-body">
+                <span class="metric-label">Güncelleme</span>
+                <strong class="metric-value" id="metric-updates">0</strong>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon metric-icon-cyan">⚙️</div>
+              <div class="metric-body">
+                <span class="metric-label">Ortak Motor</span>
+                <strong class="metric-value" id="metric-shared">0 / 3</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Uygulama Kartları -->
+          <div class="apps-grid" id="apps-grid">
+            <div class="empty-state">Ekosistem taranıyor...</div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SEKME 2: SAĞLIK & MOTORLAR (#tab-health)
+             ================================================================ -->
+        <section class="tab-panel" id="tab-health">
+          <div class="section-header">
+            <div>
+              <h2>Sağlık &amp; Ortak Motorlar</h2>
+              <p class="section-subtitle">Shared\bin araçları (yt-dlp, FFmpeg, FFprobe), WebView2 Runtime, ProgramData izinleri ve uygulama --health-check raporları.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-secondary" id="btn-open-shared-bin" type="button">
+                <span>Ortak Klasörü Aç</span>
+              </button>
+              <button class="btn btn-primary" id="btn-health-scan-all" type="button">
+                <span>Tümünü Tara</span>
+              </button>
+            </div>
+          </div>
+
+          <h3 class="sub-heading">Ortak Sistem Bileşenleri</h3>
+          <div class="shared-grid" id="shared-engines-grid">
+            <div class="empty-state">Ortak motor durumu kontrol ediliyor...</div>
+          </div>
+
+          <h3 class="sub-heading">Uygulama Sağlık Raporları (--health-check)</h3>
+          <div class="health-reports-list" id="health-reports-list">
+            <div class="empty-state">Henüz sağlık taraması yapılmadı.</div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SEKME 3: AYARLAR (#tab-settings)
+             ================================================================ -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="section-header">
+            <div>
+              <h2>Ayarlar</h2>
+              <p class="section-subtitle">Görünüm teması, kurulum tercihleri ve resmi güncelleme kataloğu ayarları.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" id="btn-save-settings" type="button">
+                <span>Ayarları Kaydet</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Görünüm & Tema -->
+            <div class="settings-card">
+              <h3>Görünüm &amp; Tema</h3>
+              <p class="field-hint">Revs Studio ekosistemiyle uyumlu renk paleti ve arka plan stili.</p>
+              <div class="theme-grid" id="theme-selector-grid">
+                <button class="theme-swatch active" type="button" data-theme-val="purple">
+                  <span class="swatch-dot" style="background:#A855F7;"></span>
+                  <span>Neon Mor</span>
+                </button>
+                <button class="theme-swatch" type="button" data-theme-val="cyan">
+                  <span class="swatch-dot" style="background:#06B6D4;"></span>
+                  <span>Siber Camgöbeği</span>
+                </button>
+                <button class="theme-swatch" type="button" data-theme-val="oled">
+                  <span class="swatch-dot" style="background:#F1F5F9;"></span>
+                  <span>Saf OLED</span>
+                </button>
+                <button class="theme-swatch" type="button" data-theme-val="emerald">
+                  <span class="swatch-dot" style="background:#10B981;"></span>
+                  <span>Zümrüt</span>
+                </button>
+              </div>
+
+              <div class="setting-row-inline">
+                <div>
+                  <label class="field-label">Arka Plan Stili</label>
+                  <p class="field-hint">Aurora ışımalı siber arka plan veya tamamen sade koyu zemin.</p>
+                </div>
+                <div class="segmented" id="bg-style-group">
+                  <button class="seg-btn active" type="button" data-bg-val="aurora">Aurora</button>
+                  <button class="seg-btn" type="button" data-bg-val="solid">Sade</button>
+                </div>
+              </div>
+
+              <div class="setting-row-inline">
+                <div>
+                  <label class="field-label" for="chk-silent-install">Sessiz Kurulum Varsayılanı</label>
+                  <p class="field-hint">Inno Setup paketlerini <code>/VERYSILENT</code> parametresiyle kur.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="chk-silent-install" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Güncelleme Kataloğu -->
+            <div class="settings-card">
+              <h3>Güncelleme Kataloğu</h3>
+              <div class="field-group">
+                <label class="field-label" for="input-catalog-url">Resmi catalog.json Adresi</label>
+                <div class="input-with-btn">
+                  <input type="url" class="text-input" id="input-catalog-url" placeholder="https://raw.githubusercontent.com/.../catalog.json">
+                  <button class="btn btn-secondary btn-sm" id="btn-refresh-catalog" type="button">Kataloğu Yenile</button>
+                </div>
+                <p class="field-hint" id="catalog-url-status">Resmi güncelleme kataloğu etkin.</p>
+              </div>
+              <div class="setting-row-inline">
+                <div>
+                  <label class="field-label">Varsayılan Katalog Adresi</label>
+                  <p class="field-hint">Resmi Revs dağıtım kanalına sıfırlayın.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="btn-reset-catalog-url" type="button">Varsayılana Dön</button>
+              </div>
+            </div>
+
+            <!-- Revs Hub Kurulum Bilgisi -->
+            <div class="settings-card settings-card-wide">
+              <div class="card-top-row">
+                <div>
+                  <h3>Revs Hub Kurulum &amp; Sistem Bilgisi</h3>
+                  <p class="field-hint">Standart Revs ekosistem yolları ve Hub'ın kendi --health-check tanısı.</p>
+                </div>
+                <div class="header-actions">
+                  <button class="btn btn-secondary btn-sm" id="btn-open-hub-data" type="button">Veri Klasörü</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-run-self-hc" type="button">Hub --health-check</button>
+                </div>
+              </div>
+              <div class="hub-info-grid" id="hub-info-grid"></div>
+              <pre class="json-preview" id="self-hc-json" style="display:none;"></pre>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Özel Uygulama İçi Onay Modalı (Tarayıcı confirm/alert KESİNLİKLE KULLANILMAZ) -->
+  <div class="modal-backdrop" id="confirm-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Onay</h3>
+        <button class="modal-close-btn" id="confirm-modal-x" type="button" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message"></p>
+        <label class="modal-checkbox-row" id="confirm-modal-opt-wrap" hidden>
+          <input type="checkbox" id="confirm-modal-opt-check">
+          <span id="confirm-modal-opt-label"></span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="confirm-modal-cancel" type="button">Vazgeç</button>
+        <button class="btn btn-primary" id="confirm-modal-ok" type="button">Onayla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pointer-Events: None Toast Bildirim Katmanı -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

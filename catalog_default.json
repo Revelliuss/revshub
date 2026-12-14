@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-12-14T00:00:00",
+  "hub": {
+    "id": "revs_hub",
+    "name": "Revs Hub",
+    "version": "1.0.0",
+    "setup_filename": "Revs_Hub_Setup.exe",
+    "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/hub-v1.0.0/Revs_Hub_Setup.exe",
+    "sha256": "",
+    "size_bytes": 0,
+    "notes": ""
+  },
+  "apps": [
+    {
+      "id": "revs_media_studio",
+      "name": "Revs Media Studio",
+      "tagline": "Video, Müzik, Dizi İndirici, Medya Oynatıcı & OBS Overlay",
+      "version": "5.0.0",
+      "icon": "media",
+      "accent": "#A855F7",
+      "setup_filename": "Revs_Media_Studio_Setup.exe",
+      "app_id_guid": "{8E4A6F12-9B3C-4D7E-A512-7C8F9012B401}",
+      "default_install_dir": "C:\\Program Files\\Revs\\Revs_Media_Studio",
+      "default_data_dir": "C:\\ProgramData\\Revs\\MediaStudio",
+      "default_library_dir": "C:\\Revs_Library\\Media",
+      "exe_name": "Revs_Media_Studio.exe",
+      "requires_shared_bin": true,
+      "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/media-v5.0.0/Revs_Media_Studio_Setup.exe",
+      "sha256": "",
+      "size_bytes": 0,
+      "notes": ""
+    },
+    {
+      "id": "revs_novel_studio",
+      "name": "Revs Novel Studio",
+      "tagline": "Web Novel Kütüphanesi, AI Çeviri Laboratuvarı & Çevrimdışı Okuma",
+      "version": "0.9.0",
+      "icon": "novel",
+      "accent": "#06B6D4",
+      "setup_filename": "Revs_Novel_Studio_Setup.exe",
+      "app_id_guid": "{5B9C2D41-7E18-4A63-9F20-3D4E8120A702}",
+      "default_install_dir": "C:\\Program Files\\Revs\\Revs_Novel_Studio",
+      "default_data_dir": "C:\\ProgramData\\Revs\\NovelStudio",
+      "default_library_dir": "C:\\Revs_Library\\Novels",
+      "exe_name": "Revs_Novel_Studio.exe",
+      "requires_shared_bin": false,
+      "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/novel-v0.9.0/Revs_Novel_Studio_Setup.exe",
+      "sha256": "",
+      "size_bytes": 0,
+      "notes": ""
+    },
+    {
+      "id": "revs_clipper_studio",
+      "name": "Revs Clipper Studio",
+      "tagline": "0 FPS Kayıplı Oyun Klipper, 4:3 Stretched & Çok Kanallı Ses Mikseri",
+      "version": "1.0.0",
+      "icon": "clipper",
+      "accent": "#10B981",
+      "setup_filename": "Revs_Clipper_Studio_Setup.exe",
+      "app_id_guid": "{3F8B1C92-6A4D-4E70-B215-9E4A7301C804}",
+      "default_install_dir": "C:\\Program Files\\Revs\\Revs_Clipper_Studio",
+      "default_data_dir": "C:\\ProgramData\\Revs\\ClipperStudio",
+      "default_library_dir": "C:\\Revs_Library\\Clips",
+      "exe_name": "Revs_Clipper_Studio.exe",
+      "requires_shared_bin": true,
+      "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/clipper-v1.0.0/Revs_Clipper_Studio_Setup.exe",
+      "sha256": "",
+      "size_bytes": 0,
+      "notes": ""
+    }
+  ]
+}
