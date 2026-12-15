@@ -52,3 +52,8 @@ SURUM_NOTLARI_*.txt
 
 # Revs Studio Otomatik Eklenen Kurallar
 *.rvlt
+
+
+# Revs Studio Otomatik Eklenen Kurallar
+*.rkey
+*Emergency_Kit*.html
