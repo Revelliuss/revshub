@@ -48,3 +48,7 @@ assets/logo_master.jpg
 original_revs_r_icon.png
 KULLANIM_KILAVUZU.txt
 SURUM_NOTLARI_*.txt
+
+
+# Revs Studio Otomatik Eklenen Kurallar
+*.rvlt

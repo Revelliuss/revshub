@@ -47,8 +47,8 @@ except Exception:
 
 APP_ID = "revs_hub"
 APP_NAME = "Revs Hub"
-APP_VERSION = "1.0.1"
-APP_TITLE = "Revs Hub v1.0"
+APP_VERSION = "1.1.0"
+APP_TITLE = "Revs Hub v1.1"
 APP_GUID = "{7A3E91F0-4C2B-4F81-9E14-6D2C98A0F301}"
 
 DEFAULT_CATALOG_URL = "https://raw.githubusercontent.com/Revelliuss/revs-releases/main/catalog.json"
@@ -912,6 +912,23 @@ class AppApi:
         app_id = app_cfg["id"]
         manifest_path = os.path.join(MANIFEST_DIR, f"{app_id}.json")
         manifest = _safe_read_json(manifest_path, default=None)
+        if manifest is None:
+            alt_manifest = str(app_cfg.get("manifest_path") or "").strip()
+            if alt_manifest:
+                # Test izolasyonu: önce MANIFEST_DIR'in üst Revs dizinindeki göreceli eşleniği dene
+                try:
+                    revs_root = os.path.dirname(os.path.abspath(MANIFEST_DIR))
+                    norm_alt = alt_manifest.replace("/", "\\")
+                    marker = "\\Revs\\"
+                    idx = norm_alt.lower().find(marker.lower())
+                    if idx != -1:
+                        rel_tail = norm_alt[idx + len(marker):]
+                        scoped_alt = os.path.join(revs_root, rel_tail)
+                        manifest = _safe_read_json(scoped_alt, default=None)
+                except Exception:
+                    manifest = None
+                if manifest is None and ALLOW_DEFAULT_DIR_FALLBACK:
+                    manifest = _safe_read_json(alt_manifest, default=None)
 
         discovery_source = "none"
         installed = False
@@ -930,7 +947,8 @@ class AppApi:
             discovery_source = "manifest"
             installed_version = str(manifest.get("version") or "").strip()
             install_dir = str(manifest.get("install_dir") or install_dir).strip()
-            exe_path = str(manifest.get("exe_path") or (os.path.join(install_dir, exe_name) if install_dir else "")).strip()
+            manifest_exe_name = str(manifest.get("exe_name") or exe_name).strip()
+            exe_path = str(manifest.get("exe_path") or (os.path.join(install_dir, manifest_exe_name) if (install_dir and manifest_exe_name) else "")).strip()
             uninstaller_path = str(manifest.get("uninstaller_path") or (os.path.join(install_dir, "unins000.exe") if install_dir else "")).strip()
             silent_uninstall_args = str(manifest.get("silent_uninstall_args") or silent_uninstall_args).strip()
             data_dir = str(manifest.get("data_dir") or data_dir).strip()

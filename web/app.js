@@ -396,6 +396,9 @@
     if (iconKey === "clipper") {
       return `<svg class="clipper-v-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M5.5 6.5L14 22.5L22.5 6.5" stroke="#10B981" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 6.5L14 15.2L18.5 6.5" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/></svg>`;
     }
+    if (iconKey === "vault") {
+      return `<svg class="vault-s-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M14 3.5L22.5 7V14.2C22.5 19.3 18.8 22.8 14 24.5C9.2 22.8 5.5 19.3 5.5 14.2V7L14 3.5Z" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round" fill="rgba(245, 158, 11, 0.12)"/><path d="M17.4 10.2H12.2C10.9 10.2 10.2 11 10.2 12C10.2 13 11 13.7 12.4 14L15.6 14.7C17 15 17.8 15.7 17.8 16.8C17.8 17.9 16.9 18.7 15.6 18.7H10.6" stroke="#FCD34D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
     return `<svg class="app-svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>`;
   }
 
@@ -420,9 +423,17 @@
     grid.innerHTML = eco.apps
       .map((app) => {
         const iconHtml = renderAppIconHtml(app.icon);
-        const clipperBadge =
+        const specialBadge =
           app.icon === "clipper"
             ? `<span class="pill pill-clipper" title="Revs Clipper Studio (V)">V · 0 FPS</span>`
+            : app.icon === "vault"
+            ? `<span class="pill pill-vault" title="Revs Vault Studio (S)">S · AES-256</span>`
+            : "";
+        const avatarExtraClass =
+          app.icon === "clipper"
+            ? "app-avatar-clipper"
+            : app.icon === "vault"
+            ? "app-avatar-vault"
             : "";
         const verText = app.installed
           ? app.update_available
@@ -468,12 +479,12 @@
           <article class="app-card" data-app-id="${esc(app.id)}">
             <div class="app-card-top">
               <div class="app-identity">
-                <div class="app-avatar ${app.icon === "clipper" ? "app-avatar-clipper" : ""}" style="border-color:${esc(app.accent)}55; background:${esc(app.accent)}22;">${iconHtml}</div>
+                <div class="app-avatar ${avatarExtraClass}" style="border-color:${esc(app.accent)}55; background:${esc(app.accent)}22;">${iconHtml}</div>
                 <div class="app-title-block">
                   <div class="app-title-row">
                     <h3>${esc(app.name)}</h3>
                     <span class="pill pill-accent">${verText}</span>
-                    ${clipperBadge}
+                    ${specialBadge}
                   </div>
                   <p class="app-tagline">${esc(tagline)}</p>
                 </div>

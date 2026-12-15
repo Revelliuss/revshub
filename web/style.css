@@ -684,8 +684,14 @@ code, pre {
 
 .apps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+}
+
+@media (max-width: 1080px) {
+  .apps-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .app-card {
@@ -1675,6 +1681,23 @@ code, pre {
   background: rgba(16, 185, 129, 0.16);
   border-color: rgba(16, 185, 129, 0.45);
   color: #6EE7B7;
+  letter-spacing: 0.03em;
+}
+
+/* Revs Vault Studio (S) özel ikon & rozet */
+.app-avatar-vault {
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+}
+
+.vault-s-icon {
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.55));
+}
+
+.pill-vault {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #FCD34D;
   letter-spacing: 0.03em;
 }
 

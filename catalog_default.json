@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-14T00:00:00",
+  "updated_at": "2026-12-15T00:00:00",
   "hub": {
     "id": "revs_hub",
     "name": "Revs Hub",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "setup_filename": "Revs_Hub_Setup.exe",
-    "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/hub-v1.0.0/Revs_Hub_Setup.exe",
+    "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/hub-v1.1.0/Revs_Hub_Setup.exe",
     "sha256": "",
     "size_bytes": 0,
     "tagline": "Revs Studio Ekosistem Yöneticisi",
@@ -18,6 +18,7 @@
     {
       "id": "revs_media_studio",
       "name": "Revs Media Studio",
+      "letter": "R",
       "tagline": "Video, Müzik, Dizi İndirici, Medya Oynatıcı & OBS Overlay",
       "tagline_en": "Video, Music & Series Downloader, Media Player & OBS Overlay",
       "version": "5.0.0",
@@ -39,6 +40,7 @@
     {
       "id": "revs_novel_studio",
       "name": "Revs Novel Studio",
+      "letter": "E",
       "tagline": "Web Novel Kütüphanesi, AI Çeviri Laboratuvarı & Çevrimdışı Okuma",
       "tagline_en": "Web Novel Library, AI Translation Lab & Offline Reader",
       "version": "0.9.0",
@@ -60,6 +62,7 @@
     {
       "id": "revs_clipper_studio",
       "name": "Revs Clipper Studio",
+      "letter": "V",
       "tagline": "0 FPS Kayıplı Oyun Klipper, 4:3 Stretched & Çok Kanallı Ses Mikseri",
       "tagline_en": "Zero-FPS-Loss Game Clipper, 4:3 Stretched & Multi-Track Audio Mixer",
       "version": "1.0.0",
@@ -77,6 +80,29 @@
       "size_bytes": 0,
       "notes": "",
       "notes_en": ""
+    },
+    {
+      "id": "revs_vault_studio",
+      "name": "Revs Vault Studio",
+      "letter": "S",
+      "tagline": "Argon2id + AES-256-GCM şifreli, çevrimdışı kişisel şifre ve 2FA kasası.",
+      "tagline_en": "Argon2id + AES-256-GCM encrypted offline personal password & 2FA vault.",
+      "version": "1.0.0",
+      "icon": "vault",
+      "accent": "#F59E0B",
+      "setup_filename": "Revs_Vault_Studio_Setup.exe",
+      "app_id_guid": "{7D4E9A11-3C82-4B5F-A610-2E8C4F91D503}",
+      "default_install_dir": "C:\\Program Files\\Revs\\Revs_Vault_Studio",
+      "default_data_dir": "C:\\ProgramData\\Revs\\VaultStudio",
+      "default_library_dir": "C:\\ProgramData\\Revs\\VaultStudio",
+      "manifest_path": "C:\\ProgramData\\Revs\\VaultStudio\\app_manifest.json",
+      "exe_name": "Revs_Vault_Studio.exe",
+      "requires_shared_bin": false,
+      "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/vault-v1.0.0/Revs_Vault_Studio_Setup.exe",
+      "sha256": "",
+      "size_bytes": 0,
+      "notes": "İlk resmi sürüm: E-posta gruplama, özel kasa yolu, Win+V gizli pano ve canlı TOTP.",
+      "notes_en": "Initial release: Email grouping, custom vault path, Win+V private clipboard & live TOTP."
     }
   ]
 }
