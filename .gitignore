@@ -29,3 +29,22 @@ config.json
 *.key
 installed_mode.flag
 circle-of-inevitability/
+
+# --- GitHub public repo temizligi (yalnizca yerel gelistirme/derleme) ---
+.tmp.driveupload/
+Setup_Yapici.bat
+Baslat.bat
+EXE_Yapici.bat
+*.spec
+installer/
+test_suite.py
+e2e_user_test.py
+translation_lab.py
+live_stress_test.py
+probe_test.py
+icon_generator.py
+mobile/
+assets/logo_master.jpg
+original_revs_r_icon.png
+KULLANIM_KILAVUZU.txt
+SURUM_NOTLARI_*.txt
