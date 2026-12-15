@@ -7,7 +7,7 @@
 ; =============================================================================
 
 #define MyAppName "Revs Hub"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Revs Studio"
 #define MyAppExeName "Revs_Hub.exe"
 #define MyAppId "{{7A3E91F0-4C2B-4F81-9E14-6D2C98A0F301}"

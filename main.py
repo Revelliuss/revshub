@@ -47,7 +47,7 @@ except Exception:
 
 APP_ID = "revs_hub"
 APP_NAME = "Revs Hub"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_TITLE = "Revs Hub v1.0"
 APP_GUID = "{7A3E91F0-4C2B-4F81-9E14-6D2C98A0F301}"
 
