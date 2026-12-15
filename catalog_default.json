@@ -9,13 +9,17 @@
     "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/hub-v1.0.0/Revs_Hub_Setup.exe",
     "sha256": "",
     "size_bytes": 0,
-    "notes": ""
+    "tagline": "Revs Studio Ekosistem Yöneticisi",
+    "tagline_en": "Revs Studio Ecosystem Manager",
+    "notes": "",
+    "notes_en": ""
   },
   "apps": [
     {
       "id": "revs_media_studio",
       "name": "Revs Media Studio",
       "tagline": "Video, Müzik, Dizi İndirici, Medya Oynatıcı & OBS Overlay",
+      "tagline_en": "Video, Music & Series Downloader, Media Player & OBS Overlay",
       "version": "5.0.0",
       "icon": "media",
       "accent": "#A855F7",
@@ -29,12 +33,14 @@
       "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/media-v5.0.0/Revs_Media_Studio_Setup.exe",
       "sha256": "",
       "size_bytes": 0,
-      "notes": ""
+      "notes": "",
+      "notes_en": ""
     },
     {
       "id": "revs_novel_studio",
       "name": "Revs Novel Studio",
       "tagline": "Web Novel Kütüphanesi, AI Çeviri Laboratuvarı & Çevrimdışı Okuma",
+      "tagline_en": "Web Novel Library, AI Translation Lab & Offline Reader",
       "version": "0.9.0",
       "icon": "novel",
       "accent": "#06B6D4",
@@ -48,12 +54,14 @@
       "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/novel-v0.9.0/Revs_Novel_Studio_Setup.exe",
       "sha256": "",
       "size_bytes": 0,
-      "notes": ""
+      "notes": "",
+      "notes_en": ""
     },
     {
       "id": "revs_clipper_studio",
       "name": "Revs Clipper Studio",
       "tagline": "0 FPS Kayıplı Oyun Klipper, 4:3 Stretched & Çok Kanallı Ses Mikseri",
+      "tagline_en": "Zero-FPS-Loss Game Clipper, 4:3 Stretched & Multi-Track Audio Mixer",
       "version": "1.0.0",
       "icon": "clipper",
       "accent": "#10B981",
@@ -67,7 +75,8 @@
       "download_url": "https://github.com/Revelliuss/revs-releases/releases/download/clipper-v1.0.0/Revs_Clipper_Studio_Setup.exe",
       "sha256": "",
       "size_bytes": 0,
-      "notes": ""
+      "notes": "",
+      "notes_en": ""
     }
   ]
 }

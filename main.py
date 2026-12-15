@@ -86,6 +86,7 @@ IS_INSTALLED_MODE = _detect_installed_mode()
 # Testlerde geçici dizine yönlendirilebilir standart yol sabitleri
 SHARED_BIN_DIR = os.path.join(REVS_PF_ROOT, "Shared", "bin")
 MANIFEST_DIR = os.path.join(REVS_PROGRAMDATA_ROOT, "installed")
+ECOSYSTEM_PREFS_FILE = os.path.join(REVS_PROGRAMDATA_ROOT, "ecosystem_prefs.json")
 CONFIG_DIR = (
     os.path.join(REVS_PROGRAMDATA_ROOT, "Hub")
     if IS_INSTALLED_MODE
@@ -525,6 +526,7 @@ def _launch_elevated_detached(exe_path, params="", working_dir="", show_cmd=1):
 DEFAULT_SETTINGS = {
     "theme": "purple",
     "bg_style": "aurora",
+    "language": "auto",
     "catalog_url": DEFAULT_CATALOG_URL,
     "silent_install_default": True,
 }
@@ -535,6 +537,44 @@ THEME_BG_COLORS = {
     "emerald": "#06120E",
     "purple": "#0C0A14",
 }
+
+
+def _get_windows_ui_lcid():
+    """Windows kullanıcı arayüzü LCID değerini döndürür (testlerde mock'lanabilir)."""
+    if sys.platform != "win32":
+        return 0x0409
+    try:
+        import ctypes
+        return int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+    except Exception:
+        return 0x0409
+
+
+def resolve_effective_language(lang_pref):
+    """'tr' veya 'en' ise doğrudan döndürür; 'auto' ise Windows UI dilini algılar (0x1F -> 'tr', diğerleri -> 'en')."""
+    pref = str(lang_pref or "auto").strip().lower()
+    if pref in ("tr", "en"):
+        return pref
+    lcid = _get_windows_ui_lcid()
+    return "tr" if (int(lcid) & 0x3FF) == 0x1F else "en"
+
+
+def write_ecosystem_language_pref(lang_pref):
+    """Ortak ekosistem dil tercihini C:\\ProgramData\\Revs\\ecosystem_prefs.json dosyasına atomik yazar."""
+    pref = str(lang_pref or "auto").strip().lower()
+    if pref not in ("auto", "tr", "en"):
+        pref = "auto"
+    eff = resolve_effective_language(pref)
+    payload = {
+        "language": pref,
+        "effective_language": eff,
+        "updated_at": _now_iso(),
+    }
+    try:
+        _safe_write_json(ECOSYSTEM_PREFS_FILE, payload)
+        return True, payload
+    except Exception:
+        return False, payload
 
 
 def load_settings():
@@ -549,6 +589,11 @@ def load_settings():
         cfg["theme"] = "purple"
     if cfg.get("bg_style") not in ("aurora", "solid"):
         cfg["bg_style"] = "aurora"
+    if str(cfg.get("language") or "auto").strip().lower() not in ("auto", "tr", "en"):
+        cfg["language"] = "auto"
+    else:
+        cfg["language"] = str(cfg.get("language") or "auto").strip().lower()
+    cfg["effective_language"] = resolve_effective_language(cfg["language"])
     # Eski sürümden boş catalog_url kalmışsa varsayılan resmi URL'yi koru
     if not str(cfg.get("catalog_url") or "").strip():
         cfg["catalog_url"] = DEFAULT_CATALOG_URL
@@ -557,17 +602,27 @@ def load_settings():
 
 def save_settings_dict(cfg):
     clean = load_settings()
+    clean.pop("effective_language", None)
+    lang_changed = False
     if isinstance(cfg, dict):
         if cfg.get("theme") in ("purple", "cyan", "oled", "emerald"):
             clean["theme"] = cfg["theme"]
         if cfg.get("bg_style") in ("aurora", "solid"):
             clean["bg_style"] = cfg["bg_style"]
+        if "language" in cfg:
+            lang_val = str(cfg.get("language") or "auto").strip().lower()
+            if lang_val in ("auto", "tr", "en"):
+                clean["language"] = lang_val
+                lang_changed = True
         if "catalog_url" in cfg:
             val = str(cfg.get("catalog_url") or "").strip()
             clean["catalog_url"] = val or DEFAULT_CATALOG_URL
         if "silent_install_default" in cfg:
             clean["silent_install_default"] = bool(cfg["silent_install_default"])
     _safe_write_json(SETTINGS_FILE, clean)
+    if lang_changed or not os.path.isfile(ECOSYSTEM_PREFS_FILE):
+        write_ecosystem_language_pref(clean["language"])
+    clean["effective_language"] = resolve_effective_language(clean["language"])
     return clean
 
 
@@ -939,12 +994,14 @@ class AppApi:
             "id": app_id,
             "name": app_cfg.get("name", app_id),
             "tagline": app_cfg.get("tagline", ""),
+            "tagline_en": app_cfg.get("tagline_en", ""),
             "icon": app_cfg.get("icon", "app"),
             "accent": app_cfg.get("accent", "#A855F7"),
             "app_id_guid": app_cfg.get("app_id_guid", ""),
             "setup_filename": app_cfg.get("setup_filename", ""),
             "requires_shared_bin": bool(app_cfg.get("requires_shared_bin", False)),
             "notes": str(app_cfg.get("notes") or "").strip(),
+            "notes_en": str(app_cfg.get("notes_en") or "").strip(),
             "installed": installed,
             "discovery_source": discovery_source,
             "installed_version": installed_version,
@@ -1013,6 +1070,7 @@ class AppApi:
             "hub_latest_version": hub_latest_version,
             "hub_update_available": hub_update_available,
             "hub_update_notes": str(hub_cfg.get("notes") or "").strip(),
+            "hub_update_notes_en": str(hub_cfg.get("notes_en") or "").strip(),
             "hub_download_url": str(hub_cfg.get("download_url") or "").strip(),
             "hub_sha256": str(hub_cfg.get("sha256") or "").strip().lower(),
             "hub_size_bytes": int(hub_cfg.get("size_bytes") or 0),
@@ -1033,9 +1091,12 @@ class AppApi:
 
     def get_boot_payload(self):
         """İlk karede anında (<50 ms) çizim için hızlı başlangıç veri paketi üretir."""
+        settings = self.get_settings()
         return {
+            "language": settings.get("language", "auto"),
+            "effective_language": settings.get("effective_language", "tr"),
             "ecosystem": self.get_ecosystem_status(fast=True),
-            "settings": self.get_settings(),
+            "settings": settings,
             "hubInfo": self.get_hub_info(),
         }
 
@@ -1767,6 +1828,8 @@ class _HubHTTPHandler(BaseHTTPRequestHandler):
                 cfg = load_settings()
                 theme = cfg.get("theme", "purple")
                 bg_style = cfg.get("bg_style", "aurora")
+                eff_lang = cfg.get("effective_language", "tr")
+                html_txt = re.sub(r'<html\s+lang="[^"]*"', f'<html lang="{eff_lang}"', html_txt, count=1)
                 html_txt = re.sub(r'data-theme="[^"]*"', f'data-theme="{theme}"', html_txt, count=1)
                 html_txt = re.sub(r'data-bg-style="[^"]*"', f'data-bg-style="{bg_style}"', html_txt, count=1)
 

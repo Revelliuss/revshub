@@ -34,10 +34,12 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+LanguageDetectionMethod=uilanguage
+ShowLanguageDialog=no
 
 [Languages]
-Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -216,8 +218,7 @@ begin
       '{' + #13#10 +
       '  "theme": "purple",' + #13#10 +
       '  "bg_style": "aurora",' + #13#10 +
-      '  "packages_dir": "",' + #13#10 +
-      '  "catalog_url": "",' + #13#10 +
+      '  "language": "auto",' + #13#10 +
       '  "silent_install_default": true' + #13#10 +
       '}' + #13#10;
     SaveUtf8NoBom(SettingsPath, SettingsJson);

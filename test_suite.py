@@ -41,6 +41,7 @@ class _IsolatedHubTestCase(unittest.TestCase):
         self.orig_shared = hub.SHARED_BIN_DIR
         self.orig_health = hub.HEALTH_CACHE_FILE
         self.orig_config = hub.CONFIG_DIR
+        self.orig_eco_prefs = hub.ECOSYSTEM_PREFS_FILE
         self.orig_reg_fb = hub.ALLOW_REGISTRY_FALLBACK
         self.orig_def_fb = hub.ALLOW_DEFAULT_DIR_FALLBACK
 
@@ -48,6 +49,7 @@ class _IsolatedHubTestCase(unittest.TestCase):
         hub.SETTINGS_FILE = os.path.join(hub.CONFIG_DIR, "settings.json")
         hub.HEALTH_CACHE_FILE = os.path.join(hub.CONFIG_DIR, "health_cache.json")
         hub.MANIFEST_DIR = os.path.join(self.tmp_root, "Revs", "installed")
+        hub.ECOSYSTEM_PREFS_FILE = os.path.join(self.tmp_root, "Revs", "ecosystem_prefs.json")
         hub.SHARED_BIN_DIR = os.path.join(self.tmp_root, "Shared", "bin")
         hub.ALLOW_REGISTRY_FALLBACK = False
         hub.ALLOW_DEFAULT_DIR_FALLBACK = False
@@ -66,6 +68,7 @@ class _IsolatedHubTestCase(unittest.TestCase):
         hub.SHARED_BIN_DIR = self.orig_shared
         hub.HEALTH_CACHE_FILE = self.orig_health
         hub.CONFIG_DIR = self.orig_config
+        hub.ECOSYSTEM_PREFS_FILE = self.orig_eco_prefs
         hub.ALLOW_REGISTRY_FALLBACK = self.orig_reg_fb
         hub.ALLOW_DEFAULT_DIR_FALLBACK = self.orig_def_fb
         shutil.rmtree(self.tmp_root, ignore_errors=True)
@@ -101,8 +104,12 @@ class TestCatalogV2AndVersioning(_IsolatedHubTestCase):
         self.assertEqual(cs["exe_name"], "Revs_Clipper_Studio.exe")
         self.assertTrue(cs["requires_shared_bin"])
 
-        # Evrensel katalogda yerel geliştirici anahtarları olmamalı
+        # Evrensel katalogda yerel geliştirici anahtarları olmamalı ve çift dilli alanlar bulunmalı
+        self.assertIn("tagline_en", cat["hub"])
+        self.assertIn("notes_en", cat["hub"])
         for app in cat["apps"]:
+            self.assertTrue(bool(app.get("tagline_en")), f"tagline_en eksik: {app['id']}")
+            self.assertIn("notes_en", app)
             for forbidden in ("dev_folder_hint", "build_script", "tests"):
                 self.assertNotIn(forbidden, app)
 
@@ -487,6 +494,61 @@ class TestSecurityBootAndExternalTools(_IsolatedHubTestCase):
             self.assertEqual(boot_obj["hubInfo"]["app_id"], "revs_hub")
         finally:
             hub.stop_local_server()
+
+    def test_auto_language_resolution_tr_and_en(self):
+        self.assertEqual(hub.resolve_effective_language("tr"), "tr")
+        self.assertEqual(hub.resolve_effective_language("en"), "en")
+        with mock.patch.object(hub, "_get_windows_ui_lcid", return_value=0x041F):
+            self.assertEqual(hub.resolve_effective_language("auto"), "tr")
+        with mock.patch.object(hub, "_get_windows_ui_lcid", return_value=0x0409):
+            self.assertEqual(hub.resolve_effective_language("auto"), "en")
+        with mock.patch.object(hub, "_get_windows_ui_lcid", return_value=0x0407):
+            self.assertEqual(hub.resolve_effective_language("auto"), "en")
+
+    def test_ssr_html_lang_en_and_ecosystem_prefs_write(self):
+        self.api.save_settings({"language": "en"})
+        self.assertTrue(os.path.isfile(hub.ECOSYSTEM_PREFS_FILE))
+        with open(hub.ECOSYSTEM_PREFS_FILE, "r", encoding="utf-8") as f:
+            prefs = json.load(f)
+        self.assertEqual(prefs["language"], "en")
+        self.assertEqual(prefs["effective_language"], "en")
+        self.assertTrue(bool(prefs.get("updated_at")))
+
+        port = hub.start_local_server(self.api)
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/index.html", timeout=5) as resp:
+                html = resp.read().decode("utf-8")
+            self.assertIn('<html lang="en"', html)
+            m = hub.re.search(r"window\.__REVS_BOOT__=(\{.*?\});</script>", html, hub.re.DOTALL)
+            self.assertIsNotNone(m)
+            boot_obj = json.loads(m.group(1).replace("<\\/", "</"))
+            self.assertEqual(boot_obj["language"], "en")
+            self.assertEqual(boot_obj["effective_language"], "en")
+        finally:
+            hub.stop_local_server()
+
+    def test_i18n_js_tr_and_en_key_parity(self):
+        i18n_path = os.path.join(WORKSPACE_DIR, "web", "i18n.js")
+        js_code = (
+            "const fs=require('fs');"
+            "global.window={};"
+            "global.document={documentElement:{getAttribute:()=> 'tr', setAttribute:()=>{}}, querySelectorAll:()=>[]};"
+            f"eval(fs.readFileSync({json.dumps(i18n_path)}, 'utf8'));"
+            "const d=global.window.RevsI18n.DICT;"
+            "const trK=Object.keys(d.tr).sort(), enK=Object.keys(d.en).sort();"
+            "const missEn=trK.filter(k=>!Object.prototype.hasOwnProperty.call(d.en,k));"
+            "const missTr=enK.filter(k=>!Object.prototype.hasOwnProperty.call(d.tr,k));"
+            "const empty=trK.filter(k=>!d.tr[k]||!d.en[k]);"
+            "console.log(JSON.stringify({trCount:trK.length,enCount:enK.length,missEn,missTr,empty}));"
+        )
+        proc = subprocess.run(["node", "-e", js_code], capture_output=True, text=True, encoding="utf-8", timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        res = json.loads(proc.stdout)
+        self.assertGreater(res["trCount"], 100)
+        self.assertEqual(res["trCount"], res["enCount"])
+        self.assertEqual(res["missEn"], [])
+        self.assertEqual(res["missTr"], [])
+        self.assertEqual(res["empty"], [])
 
     def test_fast_ecosystem_status_skips_cli_and_dir_walk(self):
         app_dir = os.path.join(self.tmp_root, "PF", "Revs_Media_Studio")

@@ -89,6 +89,7 @@ def _run_e2e():
         hub.SETTINGS_FILE,
         hub.HEALTH_CACHE_FILE,
         hub.MANIFEST_DIR,
+        hub.ECOSYSTEM_PREFS_FILE,
         hub.SHARED_BIN_DIR,
         hub.ALLOW_REGISTRY_FALLBACK,
         hub.ALLOW_DEFAULT_DIR_FALLBACK,
@@ -106,6 +107,7 @@ def _run_e2e():
             "sha256": "a" * 64,
             "size_bytes": 13900000,
             "notes": "Yeni hız iyileştirmeleri",
+            "notes_en": "Speed and stability improvements",
         },
         "apps": [
             {
@@ -139,6 +141,7 @@ def _run_e2e():
         hub.SETTINGS_FILE = os.path.join(hub.CONFIG_DIR, "settings.json")
         hub.HEALTH_CACHE_FILE = os.path.join(hub.CONFIG_DIR, "health_cache.json")
         hub.MANIFEST_DIR = os.path.join(tmp_root, "Revs", "installed")
+        hub.ECOSYSTEM_PREFS_FILE = os.path.join(tmp_root, "Revs", "ecosystem_prefs.json")
         hub.SHARED_BIN_DIR = os.path.join(tmp_root, "Shared", "bin")
         hub.ALLOW_REGISTRY_FALLBACK = False
         hub.ALLOW_DEFAULT_DIR_FALLBACK = False
@@ -270,6 +273,48 @@ def _run_e2e():
                     all_2560_ok = False
             record("2560x1440 tüm 3 sekmede taşma yok", all_2560_ok)
 
+            # İngilizce (en) moda geçiş, ecosystem_prefs.json kaydı, 0 Türkçe karakter ve taşma denetimi
+            page.click("#nav-settings")
+            page.wait_for_selector("#tab-settings.active")
+            page.click('#lang-selector-group .lang-btn[data-lang-val="en"]')
+            page.wait_for_function("document.documentElement.getAttribute('lang') === 'en'", timeout=5000)
+            time.sleep(0.25)
+
+            # ecosystem_prefs.json doğrulaması
+            prefs_ok = False
+            if os.path.isfile(hub.ECOSYSTEM_PREFS_FILE):
+                with open(hub.ECOSYSTEM_PREFS_FILE, "r", encoding="utf-8") as pf:
+                    pdata = json.load(pf)
+                    prefs_ok = pdata.get("language") == "en" and pdata.get("effective_language") == "en"
+            record("İngilizce (en) geçişi ve ecosystem_prefs.json kaydı", prefs_ok)
+
+            # 1280x800 ve 2560x1440 çözünürlüklerde tüm 3 sekmede 0 Türkçe karakter & 0px taşma
+            tr_leaks = []
+            en_overflows = []
+            tr_regex = re.compile(r"[ğĞşŞıİöÖüÜçÇ]")
+            for vw, vh in ((1280, 800), (2560, 1440)):
+                page.set_viewport_size({"width": vw, "height": vh})
+                for nav_id in ("#nav-apps", "#nav-health", "#nav-settings"):
+                    page.click(nav_id)
+                    time.sleep(0.12)
+                    if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+                        en_overflows.append(f"{vw}x{vh}:{nav_id}")
+                    visible_txt = page.evaluate("""() => {
+                        const clone = document.body.cloneNode(true);
+                        clone.querySelectorAll('pre.json-preview, .toast-container, [hidden]').forEach(el => el.remove());
+                        clone.querySelectorAll('.lang-btn[data-lang-val="tr"]').forEach(el => el.remove());
+                        return clone.innerText || '';
+                    }""")
+                    for line in visible_txt.splitlines():
+                        cleaned = line.strip()
+                        if cleaned and tr_regex.search(cleaned):
+                            tr_leaks.append(f"{vw}x{vh}:{nav_id} -> {cleaned}")
+            record(
+                "İngilizce (en) modda 1280x800 & 2560x1440 0px taşma ve 0 Türkçe karakter",
+                len(en_overflows) == 0 and len(tr_leaks) == 0,
+                f"overflow={en_overflows}, tr_leaks={tr_leaks[:5]}",
+            )
+
             # Çift pywebviewready sonrası Başlat 1 tıkta yalnızca 1 kez çağrılmalı
             page.click("#nav-apps")
             page.evaluate("""() => {
@@ -312,6 +357,7 @@ def _run_e2e():
             hub.SETTINGS_FILE,
             hub.HEALTH_CACHE_FILE,
             hub.MANIFEST_DIR,
+            hub.ECOSYSTEM_PREFS_FILE,
             hub.SHARED_BIN_DIR,
             hub.ALLOW_REGISTRY_FALLBACK,
             hub.ALLOW_DEFAULT_DIR_FALLBACK,

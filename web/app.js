@@ -1,11 +1,15 @@
 /* ==========================================================================
-   REVS HUB v1.0 — EVRENSEL FRONTEND CONTROLLER
+   REVS HUB v1.0 — EVRENSEL ÇİFT DİLLİ FRONTEND CONTROLLER (TR / EN)
    3 Temiz Sekme (Uygulamalar R-E-V, Sağlık & Motorlar, Ayarlar)
    PyWebView API + /api HTTP fallback, Hub Öz-Güncelleme, Özel Modal & Toast
    ========================================================================== */
 
 (function () {
   "use strict";
+
+  const i18n = window.RevsI18n;
+  const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
+  const getLang = () => (i18n ? i18n.getLang() : "tr");
 
   let _booted = false;
   let _eventsBound = false;
@@ -41,7 +45,7 @@
       body: JSON.stringify({ args }),
     });
     if (!resp.ok) {
-      let msg = `API hatası (${resp.status})`;
+      let msg = `API (${resp.status})`;
       try {
         const errObj = await resp.json();
         if (errObj && errObj.error) msg = errObj.error;
@@ -70,9 +74,9 @@
   }
 
   function openConfirmModal({
-    title = "Onay",
+    title = "",
     message = "",
-    okText = "Onayla",
+    okText = "",
     okDanger = false,
     optionLabel = "",
     optionChecked = false,
@@ -88,9 +92,10 @@
       const btnCancel = document.getElementById("confirm-modal-cancel");
       const btnX = document.getElementById("confirm-modal-x");
 
-      titleEl.textContent = title;
+      titleEl.textContent = title || t("common.confirm");
       msgEl.textContent = message;
-      btnOk.textContent = okText;
+      btnOk.textContent = okText || t("common.ok");
+      btnCancel.textContent = t("common.cancel");
       btnOk.className = okDanger ? "btn btn-danger" : "btn btn-primary";
 
       if (optionLabel) {
@@ -131,7 +136,7 @@
   }
 
   // =========================================================================
-  // 3. YARDIMCILAR (HTML ESCAPE, TEMA, SEKME GEÇİŞİ)
+  // 3. YARDIMCILAR (HTML ESCAPE, FORMAT, TEMA, DİL, SEKME GEÇİŞİ)
   // =========================================================================
   function esc(val) {
     return String(val == null ? "" : val)
@@ -145,6 +150,54 @@
   function formatTimestamp(isoStr) {
     if (!isoStr) return "—";
     return String(isoStr).replace("T", " ").slice(0, 19);
+  }
+
+  function formatBytes(num) {
+    if (num == null || num < 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let val = Number(num);
+    let idx = 0;
+    while (val >= 1024 && idx < units.length - 1) {
+      val /= 1024;
+      idx += 1;
+    }
+    return idx === 0 ? `${Math.round(val)} B` : `${val.toFixed(1)} ${units[idx]}`;
+  }
+
+  function localizedSourceLabel(src) {
+    if (!src) return t("source.none");
+    if (src.source_type === "cached") return t("source.cached");
+    if (src.source_type === "remote") return t("source.remote");
+    return t("source.none");
+  }
+
+  function localizedSourceSize(src) {
+    if (!src || !src.available) return "";
+    if (src.size_bytes && src.size_bytes > 0) return formatBytes(src.size_bytes);
+    if (src.source_type === "remote") return t("source.toDownload");
+    return "";
+  }
+
+  function localizedLibrarySize(app) {
+    if (!app.library_exists) return t("common.none");
+    if (app.library_size_bytes > 0) return formatBytes(app.library_size_bytes);
+    if (state.ecosystem && state.ecosystem.fast) return t("common.calculating");
+    return "0 B";
+  }
+
+  function localizedToolVersion(tool) {
+    if (!tool || !tool.installed) return t("common.missing");
+    const v = String(tool.version || "").trim();
+    if (!v || v === "Kurulu" || v === "Eksik") return t("card.status.installed");
+    return v;
+  }
+
+  function localizedIssue(issue) {
+    const s = String(issue || "");
+    if (getLang() === "en" && s === "Uygulama henüz kurulu değil.") {
+      return t("health.issue.notInstalled");
+    }
+    return s;
   }
 
   function applyTheme(theme, bgStyle) {
@@ -169,6 +222,22 @@
     }
   }
 
+  function applyLanguage(langPref, effectiveLang) {
+    const eff = effectiveLang || (langPref === "en" || langPref === "tr" ? langPref : getLang());
+    if (i18n) {
+      i18n.setLang(eff);
+    }
+    if (langPref) {
+      document.querySelectorAll("#lang-selector-group .lang-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.langVal === langPref);
+      });
+    }
+    const statusEl = document.getElementById("lang-active-status");
+    if (statusEl) {
+      statusEl.textContent = t("settings.langActive", { lang: eff === "en" ? "English" : "Türkçe" });
+    }
+  }
+
   function switchTab(tabId) {
     state.activeTab = tabId;
     document.querySelectorAll(".nav-item").forEach((el) => {
@@ -188,17 +257,25 @@
   }
 
   function setSidebarStatus(title, sub, busy = false) {
-    const t = document.getElementById("sidebar-status-title");
-    const s = document.getElementById("sidebar-status-sub");
-    const d = document.getElementById("sidebar-status-dot");
-    if (t) t.textContent = title;
-    if (s) s.textContent = sub;
-    if (d) d.classList.toggle("busy", busy);
+    const tEl = document.getElementById("sidebar-status-title");
+    const sEl = document.getElementById("sidebar-status-sub");
+    const dEl = document.getElementById("sidebar-status-dot");
+    if (tEl) tEl.textContent = title;
+    if (sEl) sEl.textContent = sub;
+    if (dEl) dEl.classList.toggle("busy", busy);
   }
 
   // =========================================================================
   // 4. VERİ YÜKLEME & RENDER
   // =========================================================================
+  function renderAllSections() {
+    renderTitlebarAndSidebar();
+    renderHubUpdateBanner();
+    renderAppsTab();
+    renderHealthTab();
+    renderSettingsTab();
+  }
+
   function applyBootOrState(eco, settings, hubInfo) {
     if (eco) state.ecosystem = eco;
     if (settings) state.settings = settings;
@@ -206,12 +283,9 @@
 
     if (state.settings) {
       applyTheme(state.settings.theme, state.settings.bg_style);
+      applyLanguage(state.settings.language || "auto", state.settings.effective_language);
     }
-    renderTitlebarAndSidebar();
-    renderHubUpdateBanner();
-    renderAppsTab();
-    renderHealthTab();
-    renderSettingsTab();
+    renderAllSections();
   }
 
   async function refreshAll(silent = false, forceCatalog = false) {
@@ -227,10 +301,10 @@
       applyBootOrState(eco, settings, hubInfo);
 
       if (!silent) {
-        showToast("Ekosistem durumu ve katalog güncellendi.", "success", 2200);
+        showToast(t("toast.refreshed"), "success", 2200);
       }
     } catch (err) {
-      showToast(`Durum yüklenemedi: ${err.message}`, "error");
+      showToast(t("toast.loadError", { error: err.message }), "error");
     }
   }
 
@@ -247,12 +321,16 @@
     const progEl = document.getElementById("hub-update-progress");
     const btnEl = document.getElementById("btn-update-self");
 
-    titleEl.textContent = `Revs Hub v${eco.hub_latest_version} Hazır — Güncelle`;
-    notesEl.textContent = eco.hub_update_notes ? `• ${eco.hub_update_notes}` : "";
+    titleEl.textContent = t("hubUpdate.title", { version: eco.hub_latest_version });
+    const noteText =
+      getLang() === "en"
+        ? eco.hub_update_notes_en || eco.hub_update_notes || ""
+        : eco.hub_update_notes || eco.hub_update_notes_en || "";
+    notesEl.textContent = noteText ? `• ${noteText}` : "";
 
     if (state.selfUpdateJob && state.selfUpdateJob.status === "running") {
       progEl.hidden = false;
-      progEl.textContent = `${state.selfUpdateJob.stage || "İndiriliyor..."} (${state.selfUpdateJob.progress_pct || 0}%)`;
+      progEl.textContent = `${t("hubUpdate.downloading")} (${state.selfUpdateJob.progress_pct || 0}%)`;
       btnEl.disabled = true;
     } else {
       progEl.hidden = true;
@@ -289,8 +367,8 @@
         Object.keys(state.activeToolJobs).length > 0;
       if (!hasBusy) {
         setSidebarStatus(
-          `${sum.installed_count}/${sum.total_apps} Uygulama Kurulu`,
-          `Son yenileme: ${formatTimestamp(eco.timestamp).slice(11)}`,
+          t("sidebar.installedCount", { installed: sum.installed_count, total: sum.total_apps }),
+          t("sidebar.lastRefresh", { time: formatTimestamp(eco.timestamp).slice(11) }),
           false
         );
       }
@@ -301,11 +379,11 @@
   // SEKME 1 RENDER: UYGULAMALAR (R · E · V)
   // -------------------------------------------------------------------------
   function getHealthPillHtml(hc) {
-    if (!hc) return `<span class="pill pill-muted">Taranmadı</span>`;
+    if (!hc) return `<span class="pill pill-muted">${esc(t("card.health.unchecked"))}</span>`;
     const st = hc.status;
-    if (st === "healthy") return `<span class="pill pill-success">Sağlıklı (${hc.elapsed_ms} ms)</span>`;
-    if (st === "degraded") return `<span class="pill pill-warning">Kısmi (${hc.elapsed_ms} ms)</span>`;
-    return `<span class="pill pill-danger">Sorunlu</span>`;
+    if (st === "healthy") return `<span class="pill pill-success">${esc(t("card.health.healthy", { ms: hc.elapsed_ms }))}</span>`;
+    if (st === "degraded") return `<span class="pill pill-warning">${esc(t("card.health.degraded", { ms: hc.elapsed_ms }))}</span>`;
+    return `<span class="pill pill-danger">${esc(t("card.health.broken"))}</span>`;
   }
 
   function renderAppIconHtml(iconKey) {
@@ -333,9 +411,11 @@
 
     const grid = document.getElementById("apps-grid");
     if (!eco.apps || eco.apps.length === 0) {
-      grid.innerHTML = `<div class="empty-state">Katalogda kayıtlı uygulama yok.</div>`;
+      grid.innerHTML = `<div class="empty-state">${esc(t("apps.empty"))}</div>`;
       return;
     }
+
+    const isEn = getLang() === "en";
 
     grid.innerHTML = eco.apps
       .map((app) => {
@@ -352,16 +432,16 @@
 
         const installPill = app.installed
           ? app.update_available
-            ? `<span class="pill pill-warning">Güncelleme Var</span>`
-            : `<span class="pill pill-success">Kurulu</span>`
-          : `<span class="pill pill-muted">Kurulu Değil</span>`;
+            ? `<span class="pill pill-warning">${esc(t("card.status.updateAvailable"))}</span>`
+            : `<span class="pill pill-success">${esc(t("card.status.installed"))}</span>`
+          : `<span class="pill pill-muted">${esc(t("card.status.notInstalled"))}</span>`;
 
         const activeJob = state.activeAppJobs[app.id];
         const progressHtml = activeJob
           ? `
             <div class="progress-box">
               <div class="progress-head">
-                <span>${esc(activeJob.stage || "İşleniyor...")}</span>
+                <span>${esc(t("common.processing"))}</span>
                 <span>${activeJob.progress_pct || 0}%</span>
               </div>
               <div class="progress-track">
@@ -373,12 +453,16 @@
 
         const installBtnLabel = app.installed
           ? app.update_available
-            ? "Güncelle"
-            : "Yeniden Kur"
-          : "Kur";
+            ? t("card.btn.update")
+            : t("card.btn.reinstall")
+          : t("card.btn.install");
         const installBtnClass = !app.installed || app.update_available ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
         const busyDisabled = activeJob ? "disabled" : "";
-        const shaPill = app.setup_source && app.setup_source.sha256 ? "SHA256 Doğrulamalı" : "Resmi Kanal";
+        const shaPill = app.setup_source && app.setup_source.sha256 ? t("card.sha.verified") : t("card.sha.official");
+        const tagline = isEn ? (app.tagline_en || app.tagline) : (app.tagline || app.tagline_en);
+        const srcLabel = localizedSourceLabel(app.setup_source);
+        const srcSize = localizedSourceSize(app.setup_source);
+        const libSize = localizedLibrarySize(app);
 
         return `
           <article class="app-card" data-app-id="${esc(app.id)}">
@@ -391,7 +475,7 @@
                     <span class="pill pill-accent">${verText}</span>
                     ${clipperBadge}
                   </div>
-                  <p class="app-tagline">${esc(app.tagline)}</p>
+                  <p class="app-tagline">${esc(tagline)}</p>
                 </div>
               </div>
             </div>
@@ -399,21 +483,21 @@
             <div class="app-badges-row">
               ${installPill}
               ${getHealthPillHtml(app.last_health_check)}
-              <span class="pill pill-muted">${shaPill}</span>
+              <span class="pill pill-muted">${esc(shaPill)}</span>
             </div>
 
             <div class="app-meta-grid">
               <div class="meta-cell">
-                <span>Paket Kaynağı</span>
-                <strong title="${esc(app.setup_source.path_or_url)}">${esc(app.setup_source.label)}${app.setup_source.size_human ? ` (${esc(app.setup_source.size_human)})` : ""}</strong>
+                <span>${esc(t("card.meta.source"))}</span>
+                <strong title="${esc(app.setup_source.path_or_url)}">${esc(srcLabel)}${srcSize ? ` (${esc(srcSize)})` : ""}</strong>
               </div>
               <div class="meta-cell">
-                <span>Kütüphane</span>
-                <strong title="${esc(app.library_dir)}">${app.library_exists ? esc(app.library_size_human) : "Yok"}</strong>
+                <span>${esc(t("card.meta.library"))}</span>
+                <strong title="${esc(app.library_dir)}">${esc(libSize)}</strong>
               </div>
               <div class="meta-cell">
-                <span>Ortak Motor</span>
-                <strong>${app.requires_shared_bin ? "FFmpeg + yt-dlp" : "Bağımsız"}</strong>
+                <span>${esc(t("card.meta.sharedEngine"))}</span>
+                <strong>${esc(app.requires_shared_bin ? t("card.meta.sharedRequired") : t("card.meta.standalone"))}</strong>
               </div>
             </div>
 
@@ -421,25 +505,25 @@
 
             <div class="app-actions-row">
               <button class="btn btn-success btn-sm" type="button" data-action="launch" data-app-id="${esc(app.id)}" ${!app.exe_exists || activeJob || launchingApps.has(app.id) ? "disabled" : ""}>
-                ▶ Başlat
+                ${esc(t("card.btn.launch"))}
               </button>
               <button class="${installBtnClass}" type="button" data-action="install" data-app-id="${esc(app.id)}" ${!app.setup_source.available || activeJob ? "disabled" : ""}>
-                ⬇ ${installBtnLabel}
+                ${esc(installBtnLabel)}
               </button>
               <button class="btn btn-danger btn-sm" type="button" data-action="uninstall" data-app-id="${esc(app.id)}" ${!app.uninstaller_exists || activeJob ? "disabled" : ""}>
-                Kaldır
+                ${esc(t("card.btn.uninstall"))}
               </button>
               <button class="btn btn-secondary btn-sm" type="button" data-action="health" data-app-id="${esc(app.id)}" ${busyDisabled}>
-                🩺 Tara
+                ${esc(t("card.btn.scan"))}
               </button>
               <div class="folder-dropdown">
                 <button class="btn btn-ghost btn-sm" type="button" data-action="folder-menu" data-app-id="${esc(app.id)}">
-                  📁 Klasör ▾
+                  ${esc(t("card.btn.folder"))}
                 </button>
                 <div class="folder-menu" id="folder-menu-${esc(app.id)}" ${state.openFolderMenuAppId === app.id ? "" : "hidden"}>
-                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="install" ${app.exe_exists || app.installed ? "" : "disabled"}>Kurulum Klasörü</button>
-                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="data" ${app.data_dir_exists ? "" : "disabled"}>Veri Klasörü</button>
-                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="library" ${app.library_exists ? "" : "disabled"}>Kütüphane Klasörü</button>
+                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="install" ${app.exe_exists || app.installed ? "" : "disabled"}>${esc(t("card.folder.install"))}</button>
+                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="data" ${app.data_dir_exists ? "" : "disabled"}>${esc(t("card.folder.data"))}</button>
+                  <button class="folder-menu-item" type="button" data-action="open-folder" data-app-id="${esc(app.id)}" data-kind="library" ${app.library_exists ? "" : "disabled"}>${esc(t("card.folder.library"))}</button>
                 </div>
               </div>
             </div>
@@ -460,17 +544,17 @@
 
     const engineCards = [];
     for (const key of ["yt-dlp", "ffmpeg", "ffprobe"]) {
-      const t = tools[key] || { name: key, installed: false, version: "Eksik", path: "", size_human: "—", updatable: false };
+      const tool = tools[key] || { name: key, installed: false, version: "", path: "", size_human: "—", updatable: false };
       const toolJob = state.activeToolJobs[key];
-      const badge = t.installed
-        ? `<span class="pill pill-success">Kurulu</span>`
-        : `<span class="pill pill-warning">Eksik</span>`;
+      const badge = tool.installed
+        ? `<span class="pill pill-success">${esc(t("card.status.installed"))}</span>`
+        : `<span class="pill pill-warning">${esc(t("common.missing"))}</span>`;
 
       const progHtml = toolJob
         ? `
           <div class="progress-box">
             <div class="progress-head">
-              <span>${esc(toolJob.stage || "İndiriliyor...")}</span>
+              <span>${esc(t("hubUpdate.downloading"))}</span>
               <span>${toolJob.progress_pct || 0}%</span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${Math.max(6, toolJob.progress_pct || 0)}%"></div></div>
@@ -478,9 +562,12 @@
         `
         : "";
 
-      const actionHtml = t.updatable
-        ? `<button class="btn btn-primary btn-sm" type="button" data-action="update-tool" data-tool="${esc(key)}" ${toolJob ? "disabled" : ""}>${t.installed ? "Güncelle" : "İndir & Kur"}</button>`
-        : `<span class="field-hint">FFmpeg paketi ile birlikte kurulur</span>`;
+      const actionHtml = tool.updatable
+        ? `<button class="btn btn-primary btn-sm" type="button" data-action="update-tool" data-tool="${esc(key)}" ${toolJob ? "disabled" : ""}>${esc(tool.installed ? t("health.btn.update") : t("health.btn.downloadInstall"))}</button>`
+        : `<span class="field-hint">${esc(t("health.ffprobeHint"))}</span>`;
+
+      const verLabel = localizedToolVersion(tool);
+      const sizeLabel = tool.installed && tool.size_bytes > 0 ? formatBytes(tool.size_bytes) : "—";
 
       engineCards.push(`
         <div class="engine-card">
@@ -488,8 +575,8 @@
             <span class="engine-name">${esc(key)}</span>
             ${badge}
           </div>
-          <div class="engine-meta">Sürüm: <strong>${esc(t.version)}</strong> • Boyut: ${esc(t.size_human)}</div>
-          <div class="engine-meta">${esc(t.path)}</div>
+          <div class="engine-meta">${esc(t("health.versionSize", { version: verLabel, size: sizeLabel }))}</div>
+          <div class="engine-meta">${esc(tool.path)}</div>
           ${progHtml}
           <div class="engine-actions">${actionHtml}</div>
         </div>
@@ -501,10 +588,10 @@
       <div class="engine-card">
         <div class="engine-top">
           <span class="engine-name">WebView2 Runtime</span>
-          ${wv2.installed ? `<span class="pill pill-success">Kurulu</span>` : `<span class="pill pill-danger">Eksik</span>`}
+          ${wv2.installed ? `<span class="pill pill-success">${esc(t("card.status.installed"))}</span>` : `<span class="pill pill-danger">${esc(t("common.missing"))}</span>`}
         </div>
-        <div class="engine-meta">Sürüm: <strong>${esc(wv2.version || "Bulunamadı")}</strong></div>
-        <div class="engine-meta">Edge Chromium WebView2 masaüstü motoru</div>
+        <div class="engine-meta">${esc(t("health.versionOnly", { version: wv2.version || t("common.notFound") }))}</div>
+        <div class="engine-meta">${esc(t("health.wv2Desc"))}</div>
       </div>
     `);
 
@@ -512,11 +599,11 @@
     engineCards.push(`
       <div class="engine-card">
         <div class="engine-top">
-          <span class="engine-name">ProgramData\\Revs İzni</span>
-          ${pd.writable ? `<span class="pill pill-success">Yazılabilir</span>` : `<span class="pill pill-danger">Yazılamıyor</span>`}
+          <span class="engine-name">${esc(t("health.pdTitle"))}</span>
+          ${pd.writable ? `<span class="pill pill-success">${esc(t("health.pdWritable"))}</span>` : `<span class="pill pill-danger">${esc(t("health.pdNotWritable"))}</span>`}
         </div>
         <div class="engine-meta">${esc(pd.path || "C:\\ProgramData\\Revs")}</div>
-        <div class="engine-meta">${pd.writable ? "Manifest ve merkezi veri yazma izni doğrulandı." : esc(pd.error || "Erişim izni gerekli")}</div>
+        <div class="engine-meta">${esc(pd.writable ? t("health.pdOkDesc") : t("health.pdErrDesc"))}</div>
       </div>
     `);
 
@@ -528,30 +615,34 @@
         const hc = app.last_health_check;
         const issuesHtml =
           hc && Array.isArray(hc.issues) && hc.issues.length > 0
-            ? `<ul class="issues-list">${hc.issues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+            ? `<ul class="issues-list">${hc.issues.map((x) => `<li>${esc(localizedIssue(x))}</li>`).join("")}</ul>`
             : hc
-            ? `<span class="pill pill-success">Sorun tespit edilmedi</span>`
-            : `<p class="field-hint">Henüz sağlık taraması çalıştırılmadı.</p>`;
+            ? `<span class="pill pill-success">${esc(t("health.noIssues"))}</span>`
+            : `<p class="field-hint">${esc(t("health.noScan"))}</p>`;
 
         const jsonHtml =
           hc && hc.payload
             ? `<pre class="json-preview">${esc(JSON.stringify(hc.payload, null, 2))}</pre>`
             : "";
 
+        const metaText = hc
+          ? t("health.scanMeta", {
+              mode: hc.mode === "installed" ? t("health.modeInstalled") : t("health.modeNotInstalled"),
+              ms: hc.elapsed_ms,
+              time: formatTimestamp(hc.checked_at),
+            })
+          : t("health.scanPending");
+
         return `
           <div class="health-report-card">
             <div class="card-top-row">
               <div>
                 <h3>${esc(app.name)}</h3>
-                <p class="field-hint">${
-                  hc
-                    ? `${hc.mode === "installed" ? "Kurulu EXE" : "Kurulu Değil"} • ${hc.elapsed_ms} ms • ${formatTimestamp(hc.checked_at)}`
-                    : "Tarama bekleniyor"
-                }</p>
+                <p class="field-hint">${esc(metaText)}</p>
               </div>
               <div class="header-actions">
                 ${getHealthPillHtml(hc)}
-                <button class="btn btn-secondary btn-sm" type="button" data-action="health" data-app-id="${esc(app.id)}">Tara</button>
+                <button class="btn btn-secondary btn-sm" type="button" data-action="health" data-app-id="${esc(app.id)}">${esc(t("health.btn.scan"))}</button>
               </div>
             </div>
             ${issuesHtml}
@@ -573,29 +664,38 @@
     document.getElementById("input-catalog-url").value = cfg.catalog_url || "";
     document.getElementById("chk-silent-install").checked = cfg.silent_install_default !== false;
 
+    const langPref = cfg.language || "auto";
+    document.querySelectorAll("#lang-selector-group .lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.langVal === langPref);
+    });
+    const statusEl = document.getElementById("lang-active-status");
+    if (statusEl) {
+      statusEl.textContent = t("settings.langActive", { lang: getLang() === "en" ? "English" : "Türkçe" });
+    }
+
     const urlStatus = document.getElementById("catalog-url-status");
     if (cfg.remote_catalog_error) {
-      urlStatus.textContent = `Çevrimdışı / yedek katalog etkin (${cfg.remote_catalog_error})`;
+      urlStatus.textContent = t("settings.catalogOffline", { error: cfg.remote_catalog_error });
       urlStatus.style.color = "#FCD34D";
     } else {
-      urlStatus.textContent = "Resmi güncelleme kataloğu bağlı ve güncel.";
+      urlStatus.textContent = t("settings.catalogOnline");
       urlStatus.style.color = "#6EE7B7";
     }
 
     if (info) {
       document.getElementById("hub-info-grid").innerHTML = `
-        <div class="info-kv"><span>Sürüm</span><strong>v${esc(info.version)}</strong></div>
-        <div class="info-kv"><span>WebView2 Runtime</span><strong>${info.webview2 && info.webview2.installed ? esc(info.webview2.version) : "Eksik"}</strong></div>
-        <div class="info-kv"><span>Hub Veri Klasörü</span><strong>${esc(info.config_dir)}</strong></div>
-        <div class="info-kv"><span>Manifest Dizini</span><strong>${esc(info.manifest_dir)}</strong></div>
-        <div class="info-kv"><span>Ortak Araçlar (Shared\\bin)</span><strong>${esc(info.shared_bin_dir)}</strong></div>
-        <div class="info-kv"><span>Paket Önbelleği</span><strong>${esc(info.package_cache_dir)}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.version"))}</span><strong>v${esc(info.version)}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.wv2"))}</span><strong>${info.webview2 && info.webview2.installed ? esc(info.webview2.version) : esc(t("common.missing"))}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.dataDir"))}</span><strong>${esc(info.config_dir)}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.manifestDir"))}</span><strong>${esc(info.manifest_dir)}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.sharedDir"))}</span><strong>${esc(info.shared_bin_dir)}</strong></div>
+        <div class="info-kv"><span>${esc(t("settings.info.cacheDir"))}</span><strong>${esc(info.package_cache_dir)}</strong></div>
       `;
     }
   }
 
   // =========================================================================
-  // 5. CANLI İŞ TAKİBİ (KURULUM, KALDIRMA, ORTAK MOTOR, HUB ÖZ-GÜNCELLEME)
+  // 5. CANLI İŞ TAKİBİ
   // =========================================================================
   function ensurePolling() {
     if (state.pollingTimer) return;
@@ -616,7 +716,6 @@
   async function pollActiveJobs() {
     let needsRefresh = false;
 
-    // 1. Hub Öz-Güncelleme İşi
     if (state.selfUpdateJob) {
       try {
         const res = await callApi("get_job_status", state.selfUpdateJob.job_id, 0);
@@ -628,13 +727,13 @@
             progress_pct: job.progress_pct,
             status: job.status,
           };
-          setSidebarStatus(job.title, job.stage || "Güncelleniyor...", true);
+          setSidebarStatus(job.title, t("hubUpdate.downloading"), true);
           if (job.status !== "running") {
             state.selfUpdateJob = null;
             if (job.status === "passed") {
-              showToast("Revs Hub kurulumu başlatıldı; uygulama yeniden başlayacak.", "success", 5000);
+              showToast(t("hubUpdate.done"), "success", 5000);
             } else {
-              showToast(`Revs Hub güncellenemedi: ${job.error || "Hata"}`, "error", 5500);
+              showToast(t("hubUpdate.failed", { error: job.error || "Error" }), "error", 5500);
             }
           }
           renderHubUpdateBanner();
@@ -642,7 +741,6 @@
       } catch (_) {}
     }
 
-    // 2. Uygulama Kurulum / Kaldırma İşleri
     for (const [appId, entry] of Object.entries({ ...state.activeAppJobs })) {
       try {
         const res = await callApi("get_job_status", entry.job_id, 0);
@@ -654,13 +752,13 @@
             progress_pct: job.progress_pct,
             status: job.status,
           };
-          setSidebarStatus(job.title, job.stage || "Çalışıyor...", true);
+          setSidebarStatus(job.title, t("common.processing"), true);
           if (job.status !== "running") {
             delete state.activeAppJobs[appId];
             if (job.status === "passed") {
-              showToast(`${job.title} tamamlandı.`, "success");
+              showToast(t("toast.jobDone", { title: job.title }), "success");
             } else {
-              showToast(`${job.title}: ${job.error || "İşlem başarısız"}`, "error", 5000);
+              showToast(t("toast.jobFailed", { title: job.title, error: job.error || "Error" }), "error", 5000);
             }
             needsRefresh = true;
           }
@@ -669,7 +767,6 @@
       } catch (_) {}
     }
 
-    // 3. Ortak Motor İndirme İşleri (yt-dlp, ffmpeg)
     for (const [toolName, entry] of Object.entries({ ...state.activeToolJobs })) {
       try {
         const res = await callApi("get_job_status", entry.job_id, 0);
@@ -681,13 +778,13 @@
             progress_pct: job.progress_pct,
             status: job.status,
           };
-          setSidebarStatus(`${toolName} Güncelleniyor`, job.stage || "İndiriliyor...", true);
+          setSidebarStatus(t("sidebar.updatingTool", { tool: toolName }), t("hubUpdate.downloading"), true);
           if (job.status !== "running") {
             delete state.activeToolJobs[toolName];
             if (job.status === "passed") {
-              showToast(`${toolName} başarıyla güncellendi.`, "success");
+              showToast(t("toast.toolDone", { tool: toolName }), "success");
             } else {
-              showToast(`${toolName} güncellenemedi: ${job.error || "Hata"}`, "error", 5500);
+              showToast(t("toast.toolUpdateFailed", { tool: toolName, error: job.error || "Error" }), "error", 5500);
             }
             needsRefresh = true;
           }
@@ -706,7 +803,7 @@
   // 6. KULLANICI EYLEMLERİ
   // =========================================================================
   async function handleScanAll() {
-    setSidebarStatus("Ekosistem Taranıyor...", "--health-check çalışıyor", true);
+    setSidebarStatus(t("sidebar.scanning"), t("sidebar.scanningSub"), true);
     const btn1 = document.getElementById("btn-scan-all");
     const btn2 = document.getElementById("btn-health-scan-all");
     if (btn1) btn1.disabled = true;
@@ -715,16 +812,13 @@
       const res = await callApi("run_all_health_checks");
       if (res && res.ecosystem) {
         state.ecosystem = res.ecosystem;
-        renderTitlebarAndSidebar();
-        renderHubUpdateBanner();
-        renderAppsTab();
-        renderHealthTab();
+        renderAllSections();
       } else {
         await refreshAll(true, false);
       }
-      showToast("Tüm uygulamalar ve ortak motorlar tarandı.", "success");
+      showToast(t("toast.scanAllDone"), "success");
     } catch (err) {
-      showToast(`Tarama hatası: ${err.message}`, "error");
+      showToast(t("toast.scanError", { error: err.message }), "error");
     } finally {
       if (btn1) btn1.disabled = false;
       if (btn2) btn2.disabled = false;
@@ -733,19 +827,19 @@
   }
 
   async function handleAppHealthCheck(appId) {
-    setSidebarStatus("Sağlık Denetimi...", appId, true);
+    setSidebarStatus(t("sidebar.healthCheck"), appId, true);
     try {
       const res = await callApi("run_app_health_check", appId);
       await refreshAll(true, false);
       if (res && res.result) {
         const st = res.result.status;
         showToast(
-          `${appId}: ${st.toUpperCase()} (${res.result.elapsed_ms} ms)`,
+          t("toast.healthResult", { app: appId, status: st.toUpperCase(), ms: res.result.elapsed_ms }),
           st === "healthy" ? "success" : st === "degraded" ? "warning" : "error"
         );
       }
     } catch (err) {
-      showToast(`Sağlık denetimi hatası: ${err.message}`, "error");
+      showToast(t("toast.healthError", { error: err.message }), "error");
     }
   }
 
@@ -758,13 +852,13 @@
       const res = await callApi("launch_app", appId);
       if (res && res.success) {
         if (!res.debounced) {
-          showToast("Uygulama başlatıldı.", "success");
+          showToast(t("toast.launched"), "success");
         }
       } else {
-        showToast((res && res.error) || "Uygulama başlatılamadı.", "error");
+        showToast((res && res.error) || t("toast.launchFailed"), "error");
       }
     } catch (err) {
-      showToast(`Başlatma hatası: ${err.message}`, "error");
+      showToast(t("toast.launchError", { error: err.message }), "error");
     } finally {
       setTimeout(() => {
         launchingApps.delete(appId);
@@ -782,10 +876,14 @@
     if (!app) return;
     const defaultSilent = state.settings ? state.settings.silent_install_default !== false : true;
     const confirm = await openConfirmModal({
-      title: `${app.name} Kurulumu`,
-      message: `${app.name} v${app.catalog_version} paketi "${app.setup_source.label}" kaynağından indirip SHA256 doğrulaması sonrası kurulacak. Windows Yönetici (UAC) onayı gerekebilir.`,
-      okText: app.installed ? "Güncelle / Kur" : "Kurulumu Başlat",
-      optionLabel: "Sessiz kurulum (/VERYSILENT /SUPPRESSMSGBOXES /NORESTART)",
+      title: t("modal.install.title", { name: app.name }),
+      message: t("modal.install.body", {
+        name: app.name,
+        version: app.catalog_version,
+        source: localizedSourceLabel(app.setup_source),
+      }),
+      okText: app.installed ? t("modal.install.okUpdate") : t("modal.install.okInstall"),
+      optionLabel: t("modal.install.optSilent"),
       optionChecked: defaultSilent,
     });
     if (!confirm.confirmed) return;
@@ -793,20 +891,20 @@
     try {
       const res = await callApi("install_or_update_app", appId, confirm.optionValue);
       if (!res || !res.success) {
-        showToast(res?.error || "Kurulum başlatılamadı.", "error", 4500);
+        showToast(res?.error || t("toast.installFailed"), "error", 4500);
         return;
       }
       state.activeAppJobs[appId] = {
         job_id: res.job_id,
-        stage: "Kurulum hazırlanıyor...",
+        stage: t("common.processing"),
         progress_pct: 10,
         status: "running",
       };
       renderAppsTab();
       ensurePolling();
-      showToast(`${app.name} kurulumu başlatıldı.`, "info");
+      showToast(t("toast.installStarted", { name: app.name }), "info");
     } catch (err) {
-      showToast(`Kurulum hatası: ${err.message}`, "error");
+      showToast(t("toast.installError", { error: err.message }), "error");
     }
   }
 
@@ -814,29 +912,29 @@
     const eco = state.ecosystem;
     if (!eco || !eco.hub_update_available) return;
     const confirm = await openConfirmModal({
-      title: `Revs Hub v${eco.hub_latest_version} Güncellemesi`,
-      message: `Revs Hub v${eco.hub_latest_version} indirilip SHA256 doğrulamasından sonra sessizce kurulacak ve Hub otomatik yeniden başlatılacaktır.`,
-      okText: "Şimdi Güncelle",
+      title: t("hubUpdate.modalTitle", { version: eco.hub_latest_version }),
+      message: t("hubUpdate.modalBody", { version: eco.hub_latest_version }),
+      okText: t("hubUpdate.modalOk"),
     });
     if (!confirm.confirmed) return;
 
     try {
       const res = await callApi("update_self");
       if (!res || !res.success) {
-        showToast(res?.error || "Revs Hub güncellemesi başlatılamadı.", "error", 5000);
+        showToast(res?.error || t("hubUpdate.startFailed"), "error", 5000);
         return;
       }
       state.selfUpdateJob = {
         job_id: res.job_id,
-        stage: "İndiriliyor...",
+        stage: t("hubUpdate.downloading"),
         progress_pct: 8,
         status: "running",
       };
       renderHubUpdateBanner();
       ensurePolling();
-      showToast("Revs Hub güncellemesi indiriliyor...", "info");
+      showToast(t("hubUpdate.started"), "info");
     } catch (err) {
-      showToast(`Öz-güncelleme hatası: ${err.message}`, "error");
+      showToast(t("hubUpdate.failed", { error: err.message }), "error");
     }
   }
 
@@ -844,11 +942,11 @@
     const app = (state.ecosystem?.apps || []).find((a) => a.id === appId);
     if (!app) return;
     const confirm = await openConfirmModal({
-      title: `${app.name} Kaldır`,
-      message: `${app.name} sistemden kaldırılacak. Kaldırıcı (unins000.exe) çalıştırılacak; kütüphane dosyalarınız varsayılan olarak korunur.`,
-      okText: "Kaldırmayı Başlat",
+      title: t("modal.uninstall.title", { name: app.name }),
+      message: t("modal.uninstall.body", { name: app.name }),
+      okText: t("modal.uninstall.ok"),
       okDanger: true,
-      optionLabel: "Sessiz kaldırma uygula (/VERYSILENT)",
+      optionLabel: t("modal.uninstall.optSilent"),
       optionChecked: false,
     });
     if (!confirm.confirmed) return;
@@ -856,58 +954,78 @@
     try {
       const res = await callApi("uninstall_app", appId, confirm.optionValue);
       if (!res || !res.success) {
-        showToast(res?.error || "Kaldırma başlatılamadı.", "error");
+        showToast(res?.error || t("toast.uninstallFailed"), "error");
         return;
       }
       state.activeAppJobs[appId] = {
         job_id: res.job_id,
-        stage: "Kaldırıcı başlatılıyor...",
+        stage: t("common.processing"),
         progress_pct: 25,
         status: "running",
       };
       renderAppsTab();
       ensurePolling();
-      showToast(`${app.name} kaldırma işlemi başlatıldı.`, "warning");
+      showToast(t("toast.uninstallStarted", { name: app.name }), "warning");
     } catch (err) {
-      showToast(`Kaldırma hatası: ${err.message}`, "error");
+      showToast(t("toast.uninstallError", { error: err.message }), "error");
     }
   }
 
   async function handleUpdateSharedTool(toolName) {
     const confirm = await openConfirmModal({
-      title: `${toolName} İndir / Güncelle`,
-      message: `${toolName} en güncel sürümü indirilip C:\\Program Files\\Revs\\Shared\\bin klasörüne yerleştirilecek. Program Files yazma yetkisi için UAC onayı istenebilir.`,
-      okText: "İndir & Güncelle",
+      title: t("modal.tool.title", { tool: toolName }),
+      message: t("modal.tool.body", { tool: toolName }),
+      okText: t("modal.tool.ok"),
     });
     if (!confirm.confirmed) return;
 
     try {
       const res = await callApi("update_shared_tool", toolName);
       if (!res || !res.success) {
-        showToast(res?.error || "Güncelleme başlatılamadı.", "error");
+        showToast(res?.error || t("toast.toolFailed"), "error");
         return;
       }
       state.activeToolJobs[toolName] = {
         job_id: res.job_id,
-        stage: "İndirme başlatılıyor...",
+        stage: t("hubUpdate.downloading"),
         progress_pct: 5,
         status: "running",
       };
       renderHealthTab();
       ensurePolling();
-      showToast(`${toolName} indiriliyor...`, "info");
+      showToast(t("toast.toolDownloading", { tool: toolName }), "info");
     } catch (err) {
-      showToast(`Motor güncelleme hatası: ${err.message}`, "error");
+      showToast(t("toast.toolError", { error: err.message }), "error");
+    }
+  }
+
+  async function handleLanguageSelect(langPref) {
+    try {
+      const res = await callApi("save_settings", { language: langPref });
+      if (res && res.success && res.settings) {
+        state.settings = res.settings;
+        applyLanguage(res.settings.language, res.settings.effective_language);
+        renderAllSections();
+        showToast(
+          t("toast.langChanged", { lang: res.settings.effective_language === "en" ? "English" : "Türkçe" }),
+          "info",
+          1800
+        );
+      }
+    } catch (err) {
+      showToast(t("toast.saveError", { error: err.message }), "error");
     }
   }
 
   async function handleSaveSettings() {
     const activeThemeBtn = document.querySelector(".theme-swatch.active");
     const activeBgBtn = document.querySelector("#bg-style-group .seg-btn.active");
+    const activeLangBtn = document.querySelector("#lang-selector-group .lang-btn.active");
 
     const payload = {
       theme: activeThemeBtn ? activeThemeBtn.dataset.themeVal : "purple",
       bg_style: activeBgBtn ? activeBgBtn.dataset.bgVal : "aurora",
+      language: activeLangBtn ? activeLangBtn.dataset.langVal : "auto",
       catalog_url: document.getElementById("input-catalog-url").value.trim(),
       silent_install_default: document.getElementById("chk-silent-install").checked,
     };
@@ -915,13 +1033,17 @@
     try {
       const res = await callApi("save_settings", payload);
       if (res && res.success) {
-        showToast("Ayarlar kaydedildi.", "success");
+        if (res.settings) {
+          state.settings = res.settings;
+          applyLanguage(res.settings.language, res.settings.effective_language);
+        }
+        showToast(t("toast.settingsSaved"), "success");
         await refreshAll(true, false);
       } else {
-        showToast(res?.error || "Ayarlar kaydedilemedi.", "error");
+        showToast(res?.error || t("toast.settingsFailed"), "error");
       }
     } catch (err) {
-      showToast(`Kayıt hatası: ${err.message}`, "error");
+      showToast(t("toast.saveError", { error: err.message }), "error");
     }
   }
 
@@ -991,14 +1113,18 @@
     document.getElementById("btn-update-self").addEventListener("click", handleSelfUpdate);
     document.getElementById("btn-open-shared-bin").addEventListener("click", async () => {
       const res = await callApi("open_app_folder", "", "shared_bin");
-      if (!res.success) showToast(res.error || "Klasör açılamadı.", "warning");
+      if (!res.success) showToast(res.error || t("toast.folderError"), "warning");
+    });
+
+    document.querySelectorAll("#lang-selector-group .lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => handleLanguageSelect(btn.dataset.langVal));
     });
 
     document.querySelectorAll(".theme-swatch").forEach((btn) => {
       btn.addEventListener("click", async () => {
         applyTheme(btn.dataset.themeVal, null);
         await callApi("save_settings", { theme: btn.dataset.themeVal }).catch(() => {});
-        showToast(`Tema: ${btn.textContent.trim()}`, "info", 1600);
+        showToast(t("toast.themeChanged", { theme: btn.textContent.trim() }), "info", 1600);
       });
     });
     document.querySelectorAll("#bg-style-group .seg-btn").forEach((btn) => {
@@ -1014,9 +1140,9 @@
       const res = await callApi("refresh_catalog");
       await refreshAll(true, false);
       if (res && res.success) {
-        showToast(`Katalog yenilendi (${res.apps_count} uygulama).`, "success");
+        showToast(t("toast.catalogRefreshed", { count: res.apps_count }), "success");
       } else {
-        showToast(res?.remote_error || "Uzak katalog okunamadı, yerleşik katalog aktif.", "warning", 4500);
+        showToast(t("toast.catalogFallback"), "warning", 4500);
       }
     });
     document.getElementById("btn-reset-catalog-url").addEventListener("click", async () => {
@@ -1028,7 +1154,7 @@
     });
     document.getElementById("btn-open-hub-data").addEventListener("click", async () => {
       const res = await callApi("open_app_folder", "", "hub_data");
-      if (!res.success) showToast(res.error || "Klasör açılamadı.", "warning");
+      if (!res.success) showToast(res.error || t("toast.folderError"), "warning");
     });
     document.getElementById("btn-run-self-hc").addEventListener("click", async () => {
       const res = await callApi("run_self_health_check");
@@ -1036,7 +1162,10 @@
       if (res && res.payload) {
         pre.style.display = "block";
         pre.textContent = JSON.stringify(res.payload, null, 2);
-        showToast(`Revs Hub: ${String(res.payload.status).toUpperCase()} (${res.elapsed_ms} ms)`, res.payload.status === "healthy" ? "success" : "warning");
+        showToast(
+          t("toast.selfHc", { status: String(res.payload.status).toUpperCase(), ms: res.elapsed_ms }),
+          res.payload.status === "healthy" ? "success" : "warning"
+        );
       }
     });
 
@@ -1067,7 +1196,7 @@
         closeAllFolderMenus();
         const kind = target.dataset.kind;
         const res = await callApi("open_app_folder", appId, kind);
-        if (!res.success) showToast(res.error || "Klasör açılamadı.", "warning");
+        if (!res.success) showToast(res.error || t("toast.folderError"), "warning");
         return;
       }
 
@@ -1085,8 +1214,10 @@
 
     const bootData = window.__REVS_BOOT__;
     if (bootData && bootData.ecosystem) {
+      applyLanguage(bootData.language || "auto", bootData.effective_language);
       applyBootOrState(bootData.ecosystem, bootData.settings, bootData.hubInfo);
     } else {
+      if (i18n) i18n.applyTranslations(document);
       try {
         const cachedTheme = localStorage.getItem("revs_hub_theme");
         const cachedBg = localStorage.getItem("revs_hub_bg_style");
@@ -1097,7 +1228,6 @@
     initWindowControls();
     bindEvents();
 
-    // Tam veriyi (uzak katalog + kütüphane boyutları + CLI sürümleri) arka planda sessizce güncelle
     refreshAll(true, false);
   }
 
